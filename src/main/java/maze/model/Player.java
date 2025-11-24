@@ -1,8 +1,7 @@
 package maze.model;
 
 public class Player {
-
-    private int x = 1;   // posição inicial
+    private int x = 1;
     private int y = 1;
 
     public int getX() {
@@ -13,8 +12,12 @@ public class Player {
         return y;
     }
 
+    public void setPosition(int newX, int newY) {
+        this.x = newX;
+        this.y = newY;
+    }
+
     public void move(int newX, int newY, GameMap map) {
-        // Só muda se não for parede
         if (!map.isWall(newX, newY)) {
             this.x = newX;
             this.y = newY;

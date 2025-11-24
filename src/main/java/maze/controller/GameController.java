@@ -2,62 +2,72 @@ package maze.controller;
 
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
-
+import com.googlecode.lanterna.screen.Screen;
 import maze.model.GameMap;
 import maze.model.Player;
 import maze.view.GameView;
 
+import java.io.IOException;
+
 public class GameController {
+    private final GameView view;
+    private final GameMap map;
+    private final Player player;
+    private boolean running;
+    private final Screen screen;
 
-    private GameMap map = new GameMap();
-    private Player player = new Player();
-    private GameView view;
-
-    private boolean running = true;
-
-    public GameController(GameView view) {
+    public GameController(GameView view) throws IOException {
         this.view = view;
+        this.map = new GameMap();
+        this.player = new Player();
+        this.running = true;
+        this.screen = view.getScreen();
+        this.screen.startScreen();
+        this.screen.setCursorPosition(null);
     }
 
-    public void start() throws Exception {
-
+    public void start() {
         while (running) {
-
-            // Desenha o jogo
-            view.render(map.getMap(), player.getX(), player.getY());
-
-            // Lê input do teclado
-            KeyStroke key = view.getTerminal().pollInput();
-
-            if (key != null) {
-
-                if (key.getKeyType() == KeyType.Escape) {
-                    running = false; // sair do jogo
-                }
-
-                if (key.getKeyType() == KeyType.Character) {
-                    char c = key.getCharacter();
-
-                    int newX = player.getX();
-                    int newY = player.getY();
-
-                    if (c == 'w') newY--;
-                    if (c == 's') newY++;
-                    if (c == 'a') newX--;
-                    if (c == 'd') newX++;
-
-                    player.move(newX, newY, map);
-
-                    // verifica se chegou à saída
-                    if (map.isExit(player.getX(), player.getY())) {
-                        running = false;
-                    }
-                }
+            try {
+                view.render(map.getMap(), player.getX(), player.getY());
+                KeyStroke key = screen.pollInput();
+                if (key != null) handleInput(key);
+                Thread.sleep(50);
+            } catch (IOException | InterruptedException e) {
+                running = false;
             }
-
-            Thread.sleep(50); // pequeno delay para o jogo não ir demasiado rápido
         }
 
-        view.getTerminal().close();
+        try {
+            screen.stopScreen();
+            view.getTerminal().close();
+        } catch (IOException ignored) {}
+    }
+
+    private void handleInput(KeyStroke key) {
+        KeyType type = key.getKeyType();
+        if (type == KeyType.Character) {
+            switch (Character.toUpperCase(key.getCharacter())) {
+                case 'W' -> movePlayer(0, -1);
+                case 'S' -> movePlayer(0, 1);
+                case 'A' -> movePlayer(-1, 0);
+                case 'D' -> movePlayer(1, 0);
+            }
+        } else {
+            switch (type) {
+                case ArrowUp -> movePlayer(0, -1);
+                case ArrowDown -> movePlayer(0, 1);
+                case ArrowLeft -> movePlayer(-1, 0);
+                case ArrowRight -> movePlayer(1, 0);
+                case Escape -> running = false;
+            }
+        }
+    }
+
+    private void movePlayer(int dx, int dy) {
+        int nx = player.getX() + dx;
+        int ny = player.getY() + dy;
+        if (!map.isWall(nx, ny)) player.setPosition(nx, ny);
+        if (map.isExit(player.getX(), player.getY())) running = false;
     }
 }

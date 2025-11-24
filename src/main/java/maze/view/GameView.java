@@ -1,38 +1,47 @@
 package maze.view;
 
-import com.googlecode.lanterna.TerminalSize;
+import com.googlecode.lanterna.TextCharacter;
+import com.googlecode.lanterna.screen.Screen;
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
 import com.googlecode.lanterna.terminal.Terminal;
+import com.googlecode.lanterna.TerminalSize;
+
+import java.io.IOException;
 
 public class GameView {
+    private final Terminal terminal;
+    private final Screen screen;
 
-    private Terminal terminal;
-
-    public GameView() throws Exception {
-        terminal = new DefaultTerminalFactory()
-                .setInitialTerminalSize(new TerminalSize(50, 20))
-                .createTerminal();
+    public GameView() throws IOException {
+        DefaultTerminalFactory terminalFactory = new DefaultTerminalFactory();
+        terminalFactory.setInitialTerminalSize(new TerminalSize(120, 40)); // terminal maior
+        terminal = terminalFactory.createTerminal();
+        screen = new com.googlecode.lanterna.screen.TerminalScreen(terminal);
+        screen.startScreen();
+        screen.setCursorPosition(null);
     }
 
     public Terminal getTerminal() {
         return terminal;
     }
 
-    public void render(char[][] map, int playerX, int playerY) throws Exception {
-        terminal.clearScreen();
+    public Screen getScreen() {
+        return screen;
+    }
 
-        // desenha o mapa
+    public void render(char[][] map, int playerX, int playerY) throws IOException {
+        screen.clear();
+
+        int offsetX = Math.max(0, (screen.getTerminalSize().getColumns() - map[0].length) / 2);
+        int offsetY = Math.max(0, (screen.getTerminalSize().getRows() - map.length) / 2);
+
         for (int y = 0; y < map.length; y++) {
-            for (int x = 0; x < map[0].length; x++) {
-                terminal.setCursorPosition(x, y);
-                terminal.putCharacter(map[y][x]);
+            for (int x = 0; x < map[y].length; x++) {
+                char c = (x == playerX && y == playerY) ? '@' : map[y][x];
+                screen.setCharacter(x + offsetX, y + offsetY, new TextCharacter(c));
             }
         }
 
-        // desenha o jogador
-        terminal.setCursorPosition(playerX, playerY);
-        terminal.putCharacter('@');
-
-        terminal.flush();
+        screen.refresh();
     }
 }
