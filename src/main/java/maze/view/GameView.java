@@ -18,10 +18,18 @@ public class GameView {
         return terminal;
     }
 
+    public void showMessage(String message) throws Exception {
+        terminal.clearScreen();
+        terminal.setCursorPosition(10, 10);
+        for (char c : message.toCharArray()) {
+            terminal.putCharacter(c);
+        }
+        terminal.flush();
+    }
+
     public void render(char[][] map, int playerX, int playerY) throws Exception {
         terminal.clearScreen();
 
-        // desenha o mapa
         for (int y = 0; y < map.length; y++) {
             for (int x = 0; x < map[0].length; x++) {
                 terminal.setCursorPosition(x, y);
@@ -29,7 +37,6 @@ public class GameView {
             }
         }
 
-        // desenha o jogador
         terminal.setCursorPosition(playerX, playerY);
         terminal.putCharacter('@');
 

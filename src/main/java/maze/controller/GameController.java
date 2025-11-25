@@ -15,27 +15,39 @@ public class GameController {
 
     private boolean running = true;
 
+    private int coins = 0;
+    private int totalCoins;
+
     public GameController(GameView view) {
         this.view = view;
+        this.totalCoins = countCoins();
+    }
+
+    private int countCoins() {
+        int count = 0;
+        char[][] m = map.getMap();
+        for (int y = 0; y < m.length; y++) {
+            for (int x = 0; x < m[0].length; x++) {
+                if (m[y][x] == 'o') count++;
+            }
+        }
+        return count;
     }
 
     public void start() throws Exception {
 
         while (running) {
 
-            // Desenha o jogo
             view.render(map.getMap(), player.getX(), player.getY());
 
-            // Lê input do teclado
             KeyStroke key = view.getTerminal().pollInput();
 
             if (key != null) {
 
-                if (key.getKeyType() == KeyType.Escape) {
-                    running = false; // sair do jogo
-                }
+                if (key.getKeyType() == KeyType.Escape) running = false;
 
                 if (key.getKeyType() == KeyType.Character) {
+
                     char c = key.getCharacter();
 
                     int newX = player.getX();
@@ -48,14 +60,34 @@ public class GameController {
 
                     player.move(newX, newY, map);
 
-                    // verifica se chegou à saída
+
+                    if (map.isBomb(player.getX(), player.getY())) {
+                        view.showMessage("BOOM! PERDESTE!");
+                        Thread.sleep(2000);
+                        running = false;
+                    }
+
+
+                    if (map.isCoin(player.getX(), player.getY())) {
+                        map.removeCoin(player.getX(), player.getY());
+                        coins++;
+                        if (coins == totalCoins) {
+                            view.showMessage("VENCESTE!");
+                            Thread.sleep(2000);
+                            running = false;
+                        }
+                    }
+
+
                     if (map.isExit(player.getX(), player.getY())) {
+                        view.showMessage("SAÍDA ALCANÇADA!");
+                        Thread.sleep(2000);
                         running = false;
                     }
                 }
             }
 
-            Thread.sleep(50); // pequeno delay para o jogo não ir demasiado rápido
+            Thread.sleep(50);
         }
 
         view.getTerminal().close();
