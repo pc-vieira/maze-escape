@@ -16,11 +16,4 @@ public class Player {
         this.x = newX;
         this.y = newY;
     }
-
-    public void move(int newX, int newY, GameMap map) {
-        if (!map.isWall(newX, newY)) {
-            this.x = newX;
-            this.y = newY;
-        }
-    }
 }

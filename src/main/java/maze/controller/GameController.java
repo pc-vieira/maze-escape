@@ -60,6 +60,7 @@ public class GameController {
                 case ArrowLeft -> movePlayer(-1, 0);
                 case ArrowRight -> movePlayer(1, 0);
                 case Escape -> running = false;
+                case EOF -> running = false;
             }
         }
     }
