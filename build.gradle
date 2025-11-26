@@ -19,7 +19,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'maze.Game'  // ajusta se a tua classe principal estiver noutro package
+    mainClass = 'maze.Game'
 }
 
 test {

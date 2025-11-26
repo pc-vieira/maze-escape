@@ -14,7 +14,7 @@ public class GameView {
 
     public GameView() throws IOException {
         DefaultTerminalFactory terminalFactory = new DefaultTerminalFactory();
-        terminalFactory.setInitialTerminalSize(new TerminalSize(120, 40)); // terminal maior
+        terminalFactory.setInitialTerminalSize(new TerminalSize(120, 40));
         terminal = terminalFactory.createTerminal();
         screen = new com.googlecode.lanterna.screen.TerminalScreen(terminal);
         screen.startScreen();
@@ -44,4 +44,16 @@ public class GameView {
 
         screen.refresh();
     }
+    public void showMessage(String msg) throws IOException {
+        screen.clear();
+
+        int x = screen.getTerminalSize().getColumns() / 2 - msg.length() / 2;
+        int y = screen.getTerminalSize().getRows() / 2;
+
+        screen.newTextGraphics().putString(x, y, msg);
+
+        screen.refresh();
+    }
+
+
 }

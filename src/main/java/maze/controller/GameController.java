@@ -15,6 +15,9 @@ public class GameController {
     private final Player player;
     private boolean running;
     private final Screen screen;
+    private int coins = 0;
+    private int totalCoins;
+
 
     public GameController(GameView view) throws IOException {
         this.view = view;
@@ -22,8 +25,9 @@ public class GameController {
         this.player = new Player();
         this.running = true;
         this.screen = view.getScreen();
-        this.screen.startScreen();
         this.screen.setCursorPosition(null);
+        this.totalCoins = map.countCoins();
+
     }
 
     public void start() {
@@ -68,7 +72,36 @@ public class GameController {
     private void movePlayer(int dx, int dy) {
         int nx = player.getX() + dx;
         int ny = player.getY() + dy;
-        if (!map.isWall(nx, ny)) player.setPosition(nx, ny);
-        if (map.isExit(player.getX(), player.getY())) running = false;
+
+        if (map.isWall(nx, ny)) return;
+
+        player.setPosition(nx, ny);
+
+        int px = player.getX();
+        int py = player.getY();
+
+        if (map.isCoin(px, py)) {
+            map.removeCoin(px, py);
+            coins++;
+            if (coins == totalCoins) endGame("YOU COLLECTED ALL COINS!");
+        }
+
+        if (map.isBomb(px, py)) {
+            endGame("YOU STEPPED ON A BOMB!");
+        }
+
+        if (map.isExit(px, py)) {
+            endGame("YOU REACHED THE EXIT!");
+        }
     }
+
+    private void endGame(String msg) {
+        running = false;
+        try {
+            view.showMessage(msg);
+            Thread.sleep(2000);
+        } catch (Exception ignored) {}
+    }
+
 }
+
