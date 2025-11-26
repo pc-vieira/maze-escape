@@ -73,6 +73,10 @@ public class GameController {
         int nx = player.getX() + dx;
         int ny = player.getY() + dy;
 
+        char[][] grid = map.getMap();
+        if (ny < 0 || ny >= grid.length) return;
+        if (nx < 0 || nx >= grid[0].length) return;
+
         if (map.isWall(nx, ny)) return;
 
         player.setPosition(nx, ny);
@@ -91,7 +95,11 @@ public class GameController {
         }
 
         if (map.isExit(px, py)) {
-            endGame("YOU REACHED THE EXIT!");
+            if (coins == totalCoins) {
+                endGame("WIN! YOU COLLECTED EVERYTHING!");
+            } else {
+                endGame("YOU ESCAPED WITHOUT ALL COINS!");
+            }
         }
     }
 
