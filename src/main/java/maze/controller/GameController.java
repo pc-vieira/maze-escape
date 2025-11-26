@@ -87,7 +87,13 @@ public class GameController {
         if (map.isCoin(px, py)) {
             map.removeCoin(px, py);
             coins++;
-            if (coins == totalCoins) endGame("YOU COLLECTED ALL COINS!");
+
+            if (coins == totalCoins) {
+                try {
+                    view.showMessage("YOU COLLECTED EVERYTHING! GO ESCAPE!");
+                    Thread.sleep(2000);
+                } catch (Exception ignored) {}
+            }
         }
 
         if (map.isBomb(px, py)) {
@@ -96,7 +102,7 @@ public class GameController {
 
         if (map.isExit(px, py)) {
             if (coins == totalCoins) {
-                endGame("WIN! YOU COLLECTED EVERYTHING!");
+                endGame("YOU WON! YOU ESCAPED!");
             } else {
                 endGame("YOU ESCAPED WITHOUT ALL COINS!");
             }
