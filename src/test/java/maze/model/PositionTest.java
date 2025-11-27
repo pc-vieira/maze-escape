@@ -44,4 +44,14 @@ class PositionTest {
         assertEquals(5, moved.getX());
         assertEquals(12, moved.getY());
     }
+
+    @Test
+    public void bordersAreWalls() {
+        GameMap map = new GameMap();
+        char[][] grid = map.getMap();
+
+        assertTrue(map.isWall(0, 0));
+        assertTrue(map.isWall(grid[0].length - 1, 0));
+        assertTrue(map.isWall(0, grid.length - 1));
+    }
 }
