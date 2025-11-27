@@ -79,7 +79,7 @@ public class GameController {
 
         if (map.isWall(nx, ny)) return;
 
-        player.setPosition(nx, ny);
+        player.move(dx, dy);
 
         int px = player.getX();
         int py = player.getY();

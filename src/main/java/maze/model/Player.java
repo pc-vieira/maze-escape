@@ -1,19 +1,21 @@
 package maze.model;
 
 public class Player {
-    private int x = 1;
-    private int y = 1;
+
+    private Position position = new Position(1, 1);
 
     public int getX() {
-        return x;
+        return position.getX();
     }
 
     public int getY() {
-        return y;
+        return position.getY();
     }
 
     public void setPosition(int newX, int newY) {
-        this.x = newX;
-        this.y = newY;
+        this.position = new Position(newX, newY);
+    }
+    public void move(int dx, int dy) {
+        this.position = this.position.move(dx, dy);
     }
 }
