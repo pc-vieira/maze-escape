@@ -30,6 +30,16 @@ public class GameController {
 
     }
 
+    GameController(GameView view, GameMap map, Player player, Screen screen) {
+        this.view = view;
+        this.map = map;
+        this.player = player;
+        this.screen = screen;
+        this.running = true;
+        this.coins = 0;
+        this.totalCoins = map.countCoins();
+    }
+
     public void start() {
         while (running) {
             try {
@@ -69,7 +79,7 @@ public class GameController {
         }
     }
 
-    private void movePlayer(int dx, int dy) {
+    void movePlayer(int dx, int dy) {
         int nx = player.getX() + dx;
         int ny = player.getY() + dy;
 
@@ -107,6 +117,10 @@ public class GameController {
                 endGame("YOU ESCAPED WITHOUT ALL COINS!");
             }
         }
+    }
+
+    public boolean isRunning() {
+        return running;
     }
 
     private void endGame(String msg) {
