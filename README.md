@@ -1,7 +1,5 @@
 ## LDTS_T12G07 - Maze Escape
 
-## Game Description
-
 *Maze Escape* is a maze-based puzzle game where the player must navigate through complex labyrinths, collect all the coins, avoid traps, and reach the exit.  
 Each playthrough randomly selects one of several predefined maps, creating variety while maintaining a consistent challenge.
 
