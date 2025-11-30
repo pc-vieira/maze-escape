@@ -35,6 +35,10 @@ This project was developed by Diogo Caleiro (up202407548@edu.fe.up.pt), Gonçalo
 
 ## DESIGN
 
+## UML Diagram
+
+![UML_Diagram](docs/images/UML_Intermediate.png)
+
 ### MVC - Model, View, Controller
 
 #### Problem in Context
