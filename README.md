@@ -8,11 +8,13 @@ This project was developed by Diogo Caleiro (up202407548@edu.fe.up.pt), Gonçalo
 ### Implemented Features
 
 - **Player movement** - The player can move using WASD or the arrow keys.
-- **Random map selection** - At the start of each game, one of our 4 predefined maps is randomly chosen.  
-- **Coin collection** - The player collects coins when stepping onto coin tiles, decreasing the remaining coin count.  
+- **Random map selection** - At the start of each game, one of our 4 predefined maps is randomly chosen.
 - **Bombs** - Stepping on a bomb immediately ends the game in defeat.
-- **Exit detection** - The player wins upon reaching the exit tile *after collecting all coins*.
 - **Game over / Victory messages** - Clear messages displayed for winning or losing.
+  ![Bomb Animation](docs/videos/Bomb.gif)
+- **Coin collection** - The player collects coins when stepping onto coin tiles, decreasing the remaining coin count.
+- **Exit detection** - The player wins upon reaching the exit tile *after collecting all coins*.
+  ![Victory Animation](docs/videos/Victory.gif)
 
 ### Planned Features
 
