@@ -54,7 +54,6 @@ The MVC structure is reflected in the project's package organization:
 - It improves code reuse, allowing different views or new input systems without changing the Model.
 - New planned features (menus, multiple levels, enemies) can be inserted more easily thanks to the clear separation of responsibilities.
 
----
 
 ### Input Handling Decoupled From Game Logic
 
@@ -78,7 +77,6 @@ The Controller interprets user input and decides how to update the Model and Vie
 - Supports multiple input methods (WASD, arrows) and game exit commands
 - Simplifies addition of future features like pause menus or timers
 
----
 
 ### Game Loop Structure
 
