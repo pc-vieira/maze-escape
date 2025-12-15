@@ -17,21 +17,23 @@ public class GameController {
     private final Screen screen;
     private int coins = 0;
     private int totalCoins;
-    private long timeLimit = 60_000;
+    private final long timeLimit = 60_000;
     private long startTime;
 
 
 
     public GameController(GameView view) throws IOException {
+        this(view, new GameMap(1));
+    }
+
+    public GameController(GameView view, GameMap map) throws IOException {
         this.view = view;
-        this.map = new GameMap();
+        this.map = map;
         this.player = new Player();
         this.running = true;
-        this.startTime = System.currentTimeMillis();
         this.screen = view.getScreen();
         this.screen.setCursorPosition(null);
         this.totalCoins = map.countCoins();
-
     }
 
     GameController(GameView view, GameMap map, Player player, Screen screen) {
@@ -46,6 +48,8 @@ public class GameController {
     }
 
     public void start() {
+        startTime = System.currentTimeMillis();
+
         while (running) {
             try {
                 view.render(map.getMap(), player.getX(), player.getY());

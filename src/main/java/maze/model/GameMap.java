@@ -1,10 +1,8 @@
 package maze.model;
 
-import java.util.Random;
 
 public class GameMap {
 
-    private static final Random RNG = new Random();
     private final char[][] map;
 
     private static final char[][] MAP1 = {
@@ -107,16 +105,18 @@ public class GameMap {
         return result;
     }
     public GameMap() {
-            int level = 1 + RNG.nextInt(4);
+            this(1); // default determinístico
+    }
 
-            switch (level) {
-                case 1 -> map = copy(MAP1);
-                case 2 -> map = copy(MAP2);
-                case 3 -> map = copy(MAP3);
-                case 4 -> map = copy(MAP4);
-                default -> map = copy(MAP1);
-            }
+    public GameMap(int level) {
+        switch (level) {
+            case 1 -> map = copy(MAP1);
+            case 2 -> map = copy(MAP2);
+            case 3 -> map = copy(MAP3);
+            case 4 -> map = copy(MAP4);
+            default -> map = copy(MAP1);
         }
+    }
 
     public char[][] getMap() {
         return map;
