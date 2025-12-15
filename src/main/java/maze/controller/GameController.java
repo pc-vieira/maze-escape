@@ -6,6 +6,10 @@ import com.googlecode.lanterna.screen.Screen;
 import maze.model.GameMap;
 import maze.model.Player;
 import maze.view.GameView;
+import maze.model.Monster;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 
 import java.io.IOException;
 
@@ -19,6 +23,9 @@ public class GameController {
     private int totalCoins;
     private final long timeLimit = 60_000;
     private long startTime;
+    private final List<Monster> monsters = new ArrayList<>();
+    private final Random rng = new Random();
+    private long lastMonsterMove = 0;
 
 
 
@@ -27,6 +34,10 @@ public class GameController {
     }
 
     public GameController(GameView view, GameMap map) throws IOException {
+        this(view, map, 2);
+    }
+
+    public GameController(GameView view, GameMap map, int level) throws IOException {
         this.view = view;
         this.map = map;
         this.player = new Player();
@@ -34,6 +45,9 @@ public class GameController {
         this.screen = view.getScreen();
         this.screen.setCursorPosition(null);
         this.totalCoins = map.countCoins();
+
+        int monsterCount = Math.max(1, Math.min(4, level));
+        spawnMonsters(monsterCount);
     }
 
     GameController(GameView view, GameMap map, Player player, Screen screen) {
@@ -52,12 +66,10 @@ public class GameController {
 
         while (running) {
             try {
-                view.render(map.getMap(), player.getX(), player.getY());
-
                 long elapsed = System.currentTimeMillis() - startTime;
                 long remaining = timeLimit - elapsed;
 
-                view.renderTime(remaining);
+                view.render(map.getMap(), player.getX(), player.getY(), monsters, remaining);
 
                 if (remaining <= 0) {
                     endGame("TIME'S UP! YOU LOST!");
@@ -66,6 +78,21 @@ public class GameController {
 
                 KeyStroke key = screen.pollInput();
                 if (key != null) handleInput(key);
+                if (playerHitsMonster()) {
+                    endGame("YOU DIED");
+                    continue;
+                }
+                long now = System.currentTimeMillis();
+                if (now - lastMonsterMove >= 250) {
+                    lastMonsterMove = now;
+                    for (Monster m : monsters) {
+                        m.moveRandom(map);
+                    }
+                    if (playerHitsMonster()) {
+                        endGame("YOU DIED");
+                        continue;
+                    }
+                }
                 Thread.sleep(50);
             } catch (IOException | InterruptedException e) {
                 running = false;
@@ -160,5 +187,30 @@ public class GameController {
         } catch (Exception ignored) {}
     }
 
+    private void spawnMonsters(int count) {
+        monsters.clear();
+        List<int[]> empties = new ArrayList<>();
+        char[][] grid = map.getMap();
+
+        for (int y = 0; y < grid.length; y++) {
+            for (int x = 0; x < grid[y].length; x++) {
+                if (map.isEmptyFloor(x, y) && !(x == player.getX() && y == player.getY())) {
+                    empties.add(new int[]{x, y});
+                }
+            }
+        }
+        if (empties.isEmpty()) return;
+        for (int i = 0; i < count && !empties.isEmpty(); i++) {
+            int idx = rng.nextInt(empties.size());
+            int[] pos = empties.remove(idx);
+            monsters.add(new Monster(pos[0], pos[1]));
+        }
+    }
+    private boolean playerHitsMonster() {
+        for (Monster m : monsters) {
+            if (m.getX() == player.getX() && m.getY() == player.getY()) return true;
+        }
+        return false;
+    }
 }
 

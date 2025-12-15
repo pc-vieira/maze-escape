@@ -20,7 +20,7 @@ public class Game {
             }
 
             GameMap map = new GameMap(level);
-            GameController controller = new GameController(view, map);
+            GameController controller = new GameController(view, map, level);
             controller.start();
         } catch (Exception e) {
             e.printStackTrace();
