@@ -8,6 +8,10 @@ import com.googlecode.lanterna.TerminalSize;
 import maze.model.Monster;
 import java.util.List;
 import com.googlecode.lanterna.TextColor;
+import com.googlecode.lanterna.input.KeyStroke;
+import com.googlecode.lanterna.input.KeyType;
+
+
 
 import java.io.IOException;
 
@@ -52,7 +56,7 @@ public class GameView {
                 if (c == 'o') {
                     tc = TextCharacter.fromCharacter('o', new TextColor.RGB(255, 215, 0), TextColor.ANSI.BLACK)[0];
                 } else if (c == 'X') {
-                    tc = TextCharacter.fromCharacter('X', new TextColor.RGB(200, 200, 200), TextColor.ANSI.BLACK)[0];
+                    tc = TextCharacter.fromCharacter('X', new TextColor.RGB(000, 000, 250), TextColor.ANSI.BLACK)[0];
                 } else if (c == 'E') {
                     tc = TextCharacter.fromCharacter('E', new TextColor.RGB(160, 82, 45), TextColor.ANSI.BLACK)[0];
                 } else if (c == '#') {
@@ -67,13 +71,13 @@ public class GameView {
             screen.setCharacter(
                     offsetX + m.getX(),
                     offsetY + m.getY(),
-                    TextCharacter.fromCharacter('M', TextColor.ANSI.GREEN, TextColor.ANSI.BLACK)[0]
+                    TextCharacter.fromCharacter('M', TextColor.ANSI.RED, TextColor.ANSI.BLACK)[0]
             );
         }
         screen.setCharacter(
                 offsetX + playerX,
                 offsetY + playerY,
-                TextCharacter.fromCharacter('@', TextColor.ANSI.RED, TextColor.ANSI.BLACK)[0]
+                TextCharacter.fromCharacter('@', TextColor.ANSI.BLUE, TextColor.ANSI.BLACK)[0]
         );
         screen.newTextGraphics().putString(2, 1, "Time: " + (remainingMs / 1000) + "s");
         String coinText = "Coins: " + coins + " / " + totalCoins;
@@ -92,5 +96,73 @@ public class GameView {
         screen.newTextGraphics().putString(x, y, msg);
         screen.refresh();
     }
+    public int showPauseMenu(int coins, int totalCoins, long remainingMs) throws IOException {
+        screen.clear();
+
+        String title = "=== GAME PAUSED ===";
+        String coinsText = "Coins: " + coins + " / " + totalCoins;
+        String timeText = "Time left: " + (remainingMs / 1000) + "s";
+
+        String opt1 = "[R] Resume";
+        String opt2 = "[Q] Quit";
+
+        int cx = screen.getTerminalSize().getColumns() / 2;
+
+        screen.newTextGraphics().putString(cx - title.length()/2, 10, title);
+        screen.newTextGraphics().putString(cx - coinsText.length()/2, 12, coinsText);
+        screen.newTextGraphics().putString(cx - timeText.length()/2, 14, timeText);
+
+        screen.newTextGraphics().putString(cx - opt1.length()/2, 18, opt1);
+        screen.newTextGraphics().putString(cx - opt2.length()/2, 20, opt2);
+
+        screen.refresh();
+
+        while (true) {
+            KeyStroke k = screen.readInput();
+            if (k == null) continue;
+
+            if (k.getKeyType() == KeyType.Character) {
+                char c = Character.toUpperCase(k.getCharacter());
+                if (c == 'R') return 0;
+                if (c == 'Q') return 1;
+            }
+        }
+    }
+    public int showEndMenu(String message, long totalTimeMs, int coins, int totalCoins) throws IOException {
+        screen.clear();
+
+        String title = "=== GAME OVER ===";
+        String msg = message;
+        String timeText = "Total time: " + (totalTimeMs / 1000) + "s";
+        String coinText = "Coins: " + coins + " / " + totalCoins;
+
+        String opt1 = "[R] Return to Main Menu";
+        String opt2 = "[Q] Quit Game";
+
+        int cx = screen.getTerminalSize().getColumns() / 2;
+
+        screen.newTextGraphics().putString(cx - title.length()/2, 10, title);
+        screen.newTextGraphics().putString(cx - msg.length()/2, 12, msg);
+        screen.newTextGraphics().putString(cx - timeText.length()/2, 14, timeText);
+        screen.newTextGraphics().putString(cx - coinText.length()/2, 16, coinText);
+
+        screen.newTextGraphics().putString(cx - opt1.length()/2, 20, opt1);
+        screen.newTextGraphics().putString(cx - opt2.length()/2, 22, opt2);
+
+        screen.refresh();
+
+        while (true) {
+            KeyStroke k = screen.readInput();
+            if (k == null) continue;
+
+            if (k.getKeyType() == KeyType.Character) {
+                char c = Character.toUpperCase(k.getCharacter());
+                if (c == 'R') return 0;
+                if (c == 'Q') return 1;
+            }
+        }
+    }
+
+
 }
 

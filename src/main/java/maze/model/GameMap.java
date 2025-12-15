@@ -105,7 +105,7 @@ public class GameMap {
         return result;
     }
     public GameMap() {
-            this(1); // default determinístico
+            this(1);
     }
 
     public GameMap(int level) {

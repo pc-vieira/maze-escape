@@ -3,6 +3,7 @@ package maze.controller;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
+import maze.Game;
 import maze.model.GameMap;
 import maze.model.Player;
 import maze.view.GameView;
@@ -26,6 +27,10 @@ public class GameController {
     private final List<Monster> monsters = new ArrayList<>();
     private final Random rng = new Random();
     private long lastMonsterMove = 0;
+    private boolean paused = false;
+    private long pauseStart = 0;
+    private long pausedTimeAccumulated = 0;
+
 
 
 
@@ -62,9 +67,20 @@ public class GameController {
     }
 
     public void start() {
+
         startTime = System.currentTimeMillis();
 
         while (running) {
+
+            if (paused) {
+                try {
+                    Thread.sleep(50);
+                    continue;
+                } catch (InterruptedException ignored) {}
+            }
+
+
+
             try {
                 long elapsed = System.currentTimeMillis() - startTime;
                 long remaining = timeLimit - elapsed;
@@ -130,11 +146,41 @@ public class GameController {
                 case ArrowDown -> movePlayer(0, 1);
                 case ArrowLeft -> movePlayer(-1, 0);
                 case ArrowRight -> movePlayer(1, 0);
-                case Escape -> running = false;
+                case Escape -> togglePause();
                 case EOF -> running = false;
             }
         }
     }
+    private void togglePause() {
+        if (!paused) {
+            paused = true;
+            pauseStart = System.currentTimeMillis();
+
+            long remaining = timeLimit - (System.currentTimeMillis() - startTime - pausedTimeAccumulated);
+
+            int choice = -1;
+            try {
+                choice = view.showPauseMenu(coins, totalCoins, remaining);
+            } catch (IOException e) {
+                e.printStackTrace();
+                endGame("ERROR");
+                return;
+            }
+
+
+            if (choice == 1) {
+                endGame("GAME OVER");
+            } else {
+                paused = false;
+                pausedTimeAccumulated += System.currentTimeMillis() - pauseStart;
+            }
+
+        } else {
+            paused = false;
+            pausedTimeAccumulated += System.currentTimeMillis() - pauseStart;
+        }
+    }
+
 
     void movePlayer(int dx, int dy) {
         int nx = player.getX() + dx;
@@ -190,12 +236,23 @@ public class GameController {
 
     private void endGame(String msg) {
         running = false;
+        running = false;
+
         try {
-            view.showMessage(msg);
-            Thread.sleep(2000);
+            long totalTime = System.currentTimeMillis() - startTime - pausedTimeAccumulated;
+
+            int choice = view.showEndMenu(msg, totalTime, coins, totalCoins);
+
+            if (choice == 0) {
+
+                new Game().main(null); // reinicia o jogo
+            }
+
+            view.getTerminal().close();
+            screen.stopScreen();
+
         } catch (Exception ignored) {}
     }
-
     private void spawnMonsters(int count) {
         monsters.clear();
         List<int[]> empties = new ArrayList<>();

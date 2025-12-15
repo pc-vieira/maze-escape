@@ -5,6 +5,7 @@ import maze.controller.MenuController;
 import maze.model.GameMap;
 import maze.view.GameView;
 
+
 public class Game {
     public static void main(String[] args) {
         try {
