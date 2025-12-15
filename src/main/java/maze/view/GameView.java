@@ -38,7 +38,10 @@ public class GameView {
         return screen;
     }
 
-    public void render(char[][] map, int playerX, int playerY, List<Monster> monsters, long remainingMs) throws IOException {
+    public void render(char[][] map, int playerX, int playerY,
+                       List<Monster> monsters,
+                       int coins, int totalCoins,
+                       long remainingMs) throws IOException {
         screen.clear();
         int offsetX = Math.max(0, (screen.getTerminalSize().getColumns() - map[0].length) / 2);
         int offsetY = Math.max(0, (screen.getTerminalSize().getRows() - map.length) / 2);
@@ -73,6 +76,11 @@ public class GameView {
                 TextCharacter.fromCharacter('@', TextColor.ANSI.RED, TextColor.ANSI.BLACK)[0]
         );
         screen.newTextGraphics().putString(2, 1, "Time: " + (remainingMs / 1000) + "s");
+        String coinText = "Coins: " + coins + " / " + totalCoins;
+        screen.newTextGraphics()
+                .setForegroundColor(new TextColor.RGB(255, 215, 0))
+                .putString(2, 2, coinText);
+
         screen.refresh();
     }
     public void showMessage(String msg) throws IOException {

@@ -69,7 +69,16 @@ public class GameController {
                 long elapsed = System.currentTimeMillis() - startTime;
                 long remaining = timeLimit - elapsed;
 
-                view.render(map.getMap(), player.getX(), player.getY(), monsters, remaining);
+                view.render(
+                        map.getMap(),
+                        player.getX(),
+                        player.getY(),
+                        monsters,
+                        coins,
+                        totalCoins,
+                        remaining
+                );
+
 
                 if (remaining <= 0) {
                     endGame("TIME'S UP! YOU LOST!");
