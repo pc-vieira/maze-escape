@@ -17,6 +17,9 @@ public class GameController {
     private final Screen screen;
     private int coins = 0;
     private int totalCoins;
+    private long timeLimit = 60_000;
+    private long startTime;
+
 
 
     public GameController(GameView view) throws IOException {
@@ -24,6 +27,7 @@ public class GameController {
         this.map = new GameMap();
         this.player = new Player();
         this.running = true;
+        this.startTime = System.currentTimeMillis();
         this.screen = view.getScreen();
         this.screen.setCursorPosition(null);
         this.totalCoins = map.countCoins();
@@ -36,6 +40,7 @@ public class GameController {
         this.player = player;
         this.screen = screen;
         this.running = true;
+        this.startTime = System.currentTimeMillis();
         this.coins = 0;
         this.totalCoins = map.countCoins();
     }
@@ -44,6 +49,17 @@ public class GameController {
         while (running) {
             try {
                 view.render(map.getMap(), player.getX(), player.getY());
+
+                long elapsed = System.currentTimeMillis() - startTime;
+                long remaining = timeLimit - elapsed;
+
+                view.renderTime(remaining);
+
+                if (remaining <= 0) {
+                    endGame("TIME'S UP! YOU LOST!");
+                    continue;
+                }
+
                 KeyStroke key = screen.pollInput();
                 if (key != null) handleInput(key);
                 Thread.sleep(50);
@@ -57,6 +73,7 @@ public class GameController {
             view.getTerminal().close();
         } catch (IOException ignored) {}
     }
+
 
     private void handleInput(KeyStroke key) {
         KeyType type = key.getKeyType();
@@ -111,6 +128,14 @@ public class GameController {
         }
 
         if (map.isExit(px, py)) {
+
+            long elapsed = System.currentTimeMillis() - startTime;
+
+            if (elapsed >= timeLimit) {
+                endGame("TIME'S UP! YOU LOST!");
+                return;
+            }
+
             if (coins == totalCoins) {
                 endGame("YOU WON! YOU ESCAPED!");
             } else {

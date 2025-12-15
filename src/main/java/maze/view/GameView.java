@@ -21,6 +21,12 @@ public class GameView {
         screen.setCursorPosition(null);
     }
 
+    public void renderTime(long remainingMs) throws IOException {
+        String text = "Time: " + (remainingMs / 1000) + "s";
+        screen.newTextGraphics().putString(2, 1, text);
+        screen.refresh();
+    }
+
     public Terminal getTerminal() {
         return terminal;
     }
