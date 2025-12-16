@@ -56,9 +56,9 @@ public class GameView {
                 if (c == 'o') {
                     tc = TextCharacter.fromCharacter('o', new TextColor.RGB(255, 215, 0), TextColor.ANSI.BLACK)[0];
                 } else if (c == 'X') {
-                    tc = TextCharacter.fromCharacter('X', new TextColor.RGB(000, 000, 250), TextColor.ANSI.BLACK)[0];
+                    tc = TextCharacter.fromCharacter('X', new TextColor.RGB(100, 100, 100), TextColor.ANSI.BLACK)[0];
                 } else if (c == 'E') {
-                    tc = TextCharacter.fromCharacter('E', new TextColor.RGB(160, 82, 45), TextColor.ANSI.BLACK)[0];
+                    tc = TextCharacter.fromCharacter('E', new TextColor.RGB(150, 72, 35), TextColor.ANSI.BLACK)[0];
                 } else if (c == '#') {
                     tc = TextCharacter.fromCharacter('#', TextColor.ANSI.WHITE, TextColor.ANSI.BLACK)[0];
                 } else {
