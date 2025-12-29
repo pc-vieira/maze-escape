@@ -3,15 +3,14 @@ package maze.controller;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
-import maze.Game;
 import maze.model.GameMap;
 import maze.model.Player;
 import maze.view.GameView;
 import maze.model.Monster;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-
 import java.io.IOException;
 
 public class GameController {
@@ -31,8 +30,8 @@ public class GameController {
     private long pauseStart = 0;
     private long pausedTimeAccumulated = 0;
 
-
-
+    private boolean returnToMenu = false;
+    public boolean shouldReturnToMenu() { return returnToMenu; }
 
     public GameController(GameView view) throws IOException {
         this(view, new GameMap(1));
@@ -55,23 +54,10 @@ public class GameController {
         spawnMonsters(monsterCount);
     }
 
-    GameController(GameView view, GameMap map, Player player, Screen screen) {
-        this.view = view;
-        this.map = map;
-        this.player = player;
-        this.screen = screen;
-        this.running = true;
-        this.startTime = System.currentTimeMillis();
-        this.coins = 0;
-        this.totalCoins = map.countCoins();
-    }
-
     public void start() {
-
         startTime = System.currentTimeMillis();
 
         while (running) {
-
             if (paused) {
                 try {
                     Thread.sleep(50);
@@ -79,11 +65,9 @@ public class GameController {
                 } catch (InterruptedException ignored) {}
             }
 
-
-
             try {
                 long elapsed = System.currentTimeMillis() - startTime;
-                long remaining = timeLimit - elapsed;
+                long remaining = timeLimit - elapsed - pausedTimeAccumulated;
 
                 view.render(
                         map.getMap(),
@@ -95,7 +79,6 @@ public class GameController {
                         remaining
                 );
 
-
                 if (remaining <= 0) {
                     endGame("TIME'S UP! YOU LOST!");
                     continue;
@@ -103,33 +86,29 @@ public class GameController {
 
                 KeyStroke key = screen.pollInput();
                 if (key != null) handleInput(key);
+
                 if (playerHitsMonster()) {
                     endGame("YOU DIED");
                     continue;
                 }
+
                 long now = System.currentTimeMillis();
                 if (now - lastMonsterMove >= 250) {
                     lastMonsterMove = now;
-                    for (Monster m : monsters) {
-                        m.moveRandom(map);
-                    }
+                    for (Monster m : monsters) m.moveRandom(map);
+
                     if (playerHitsMonster()) {
                         endGame("YOU DIED");
                         continue;
                     }
                 }
+
                 Thread.sleep(50);
             } catch (IOException | InterruptedException e) {
                 running = false;
             }
         }
-
-        try {
-            screen.stopScreen();
-            view.getTerminal().close();
-        } catch (IOException ignored) {}
     }
-
 
     private void handleInput(KeyStroke key) {
         KeyType type = key.getKeyType();
@@ -151,6 +130,7 @@ public class GameController {
             }
         }
     }
+
     private void togglePause() {
         if (!paused) {
             paused = true;
@@ -158,15 +138,13 @@ public class GameController {
 
             long remaining = timeLimit - (System.currentTimeMillis() - startTime - pausedTimeAccumulated);
 
-            int choice = -1;
+            int choice;
             try {
                 choice = view.showPauseMenu(coins, totalCoins, remaining);
             } catch (IOException e) {
-                e.printStackTrace();
                 endGame("ERROR");
                 return;
             }
-
 
             if (choice == 1) {
                 endGame("GAME OVER");
@@ -174,13 +152,11 @@ public class GameController {
                 paused = false;
                 pausedTimeAccumulated += System.currentTimeMillis() - pauseStart;
             }
-
         } else {
             paused = false;
             pausedTimeAccumulated += System.currentTimeMillis() - pauseStart;
         }
     }
-
 
     void movePlayer(int dx, int dy) {
         int nx = player.getX() + dx;
@@ -214,45 +190,29 @@ public class GameController {
         }
 
         if (map.isExit(px, py)) {
-
-            long elapsed = System.currentTimeMillis() - startTime;
+            long elapsed = System.currentTimeMillis() - startTime - pausedTimeAccumulated;
 
             if (elapsed >= timeLimit) {
                 endGame("TIME'S UP! YOU LOST!");
                 return;
             }
 
-            if (coins == totalCoins) {
-                endGame("YOU WON! YOU ESCAPED!");
-            } else {
-                endGame("YOU ESCAPED WITHOUT ALL COINS!");
-            }
+            if (coins == totalCoins) endGame("YOU WON! YOU ESCAPED!");
+            else endGame("YOU ESCAPED WITHOUT ALL COINS!");
         }
-    }
-
-    public boolean isRunning() {
-        return running;
     }
 
     private void endGame(String msg) {
         running = false;
-        running = false;
 
         try {
             long totalTime = System.currentTimeMillis() - startTime - pausedTimeAccumulated;
-
             int choice = view.showEndMenu(msg, totalTime, coins, totalCoins);
 
-            if (choice == 0) {
-
-                new Game().main(null); // reinicia o jogo
-            }
-
-            view.getTerminal().close();
-            screen.stopScreen();
-
+            if (choice == 0) returnToMenu = true;
         } catch (Exception ignored) {}
     }
+
     private void spawnMonsters(int count) {
         monsters.clear();
         List<int[]> empties = new ArrayList<>();
@@ -266,12 +226,14 @@ public class GameController {
             }
         }
         if (empties.isEmpty()) return;
+
         for (int i = 0; i < count && !empties.isEmpty(); i++) {
             int idx = rng.nextInt(empties.size());
             int[] pos = empties.remove(idx);
             monsters.add(new Monster(pos[0], pos[1]));
         }
     }
+
     private boolean playerHitsMonster() {
         for (Monster m : monsters) {
             if (m.getX() == player.getX() && m.getY() == player.getY()) return true;
@@ -279,4 +241,3 @@ public class GameController {
         return false;
     }
 }
-
