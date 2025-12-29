@@ -4,6 +4,8 @@ import maze.controller.GameController;
 import maze.controller.MenuController;
 import maze.model.GameMap;
 import maze.view.GameView;
+import maze.view.MenuView;
+import maze.view.MenuViewPort;
 
 
 public class Game {
@@ -11,8 +13,11 @@ public class Game {
         try {
             GameView view = new GameView();
 
-            MenuController menu = new MenuController(view);
+            MenuViewPort menuView = new MenuView(view.getScreen());
+            MenuController menu = new MenuController(menuView);
+
             int level = menu.chooseLevel();
+
 
             if (level == 0) {
                 view.getScreen().stopScreen();
