@@ -3,28 +3,26 @@ package maze.controller;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
-import maze.model.GameMap;
-import maze.model.Player;
-import maze.model.GameState;
 import maze.manager.MonsterManager;
+import maze.model.GameMap;
+import maze.model.GameState;
+import maze.model.Player;
+import maze.model.Monster;
 import maze.view.GameView;
 
 import java.io.IOException;
+import java.util.List;
 
 public class GameController {
     private final GameView view;
     private final GameState state;
     private final MonsterManager monsterManager;
+    private boolean running;
     private final Screen screen;
-    private boolean running = true;
     private long lastMonsterMove = 0;
 
     private boolean returnToMenu = false;
     public boolean shouldReturnToMenu() { return returnToMenu; }
-
-    public GameController(GameView view) throws IOException {
-        this(view, new GameMap(1), 2);
-    }
 
     public GameController(GameView view, GameMap map, int level) throws IOException {
         this.view = view;
@@ -33,6 +31,7 @@ public class GameController {
         this.state = new GameState(map, player, monsterManager.getMonsters(), 60_000);
         this.screen = view.getScreen();
         this.screen.setCursorPosition(null);
+        this.running = true;
     }
 
     public void start() {
@@ -44,27 +43,18 @@ public class GameController {
             try {
                 view.render(state);
 
-                if (state.getRemainingTime() <= 0) {
-                    endGame("TIME'S UP! YOU LOST!");
-                    continue;
-                }
+                if (state.getRemainingTime() <= 0) { endGame("TIME'S UP! YOU LOST!"); continue; }
 
                 KeyStroke key = screen.pollInput();
                 if (key != null) handleInput(key);
 
-                if (state.playerHitsMonster()) {
-                    endGame("YOU DIED");
-                    continue;
-                }
+                if (state.playerHitsMonster()) { endGame("YOU DIED"); continue; }
 
                 long now = System.currentTimeMillis();
                 if (now - lastMonsterMove >= 250) {
                     lastMonsterMove = now;
                     monsterManager.moveMonstersRandomly(state.getMap());
-                    if (state.playerHitsMonster()) {
-                        endGame("YOU DIED");
-                        continue;
-                    }
+                    if (state.playerHitsMonster()) { endGame("YOU DIED"); continue; }
                 }
 
                 Thread.sleep(50);
@@ -100,12 +90,8 @@ public class GameController {
             state.pause();
             long pauseStart = System.currentTimeMillis();
             int choice;
-            try {
-                choice = view.showPauseMenu(state.getCoinsCollected(), state.getTotalCoins(), state.getRemainingTime());
-            } catch (IOException e) {
-                endGame("ERROR");
-                return;
-            }
+            try { choice = view.showPauseMenu(state.getCoinsCollected(), state.getTotalCoins(), state.getRemainingTime()); }
+            catch (IOException e) { endGame("ERROR"); return; }
 
             if (choice == 1) endGame("GAME OVER");
             else state.addPausedTime(System.currentTimeMillis() - pauseStart);
@@ -123,18 +109,9 @@ public class GameController {
 
         state.getPlayer().move(dx, dy);
 
-        int px = state.getPlayer().getX();
-        int py = state.getPlayer().getY();
-
-        if (state.getMap().isCoin(px, py)) {
-            state.getMap().removeCoin(px, py);
+        if (state.getMap().isCoin(state.getPlayer().getX(), state.getPlayer().getY())) {
+            state.getMap().removeCoin(state.getPlayer().getX(), state.getPlayer().getY());
             state.collectCoin();
-            if (state.allCoinsCollected()) {
-                try {
-                    view.showMessage("YOU COLLECTED EVERYTHING! GO ESCAPE!");
-                    Thread.sleep(2000);
-                } catch (Exception ignored) {}
-            }
         }
 
         if (state.playerSteppedOnBomb()) endGame("YOU STEPPED ON A BOMB!");

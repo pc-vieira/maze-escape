@@ -1,5 +1,6 @@
 package maze.model;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class GameState {
@@ -16,7 +17,7 @@ public class GameState {
     public GameState(GameMap map, Player player, List<Monster> monsters, long timeLimit) {
         this.map = map;
         this.player = player;
-        this.monsters = monsters;
+        this.monsters = (monsters != null) ? monsters : new ArrayList<>();
         this.totalCoins = map.countCoins();
         this.timeLimit = timeLimit;
         this.startTime = System.currentTimeMillis();
@@ -34,8 +35,7 @@ public class GameState {
     }
 
     public long getRemainingTime() {
-        long remaining = timeLimit - getElapsedTime();
-        return Math.max(0, remaining);
+        return Math.max(0, timeLimit - getElapsedTime());
     }
 
     public boolean isPaused() { return paused; }
@@ -44,27 +44,11 @@ public class GameState {
     public void addPausedTime(long delta) { pausedTimeAccumulated += delta; }
 
     public void collectCoin() { coinsCollected++; }
-
-    public boolean playerAtExit() {
-        int px = player.getX();
-        int py = player.getY();
-        return map.isExit(px, py);
-    }
-
-    public boolean playerSteppedOnBomb() {
-        int px = player.getX();
-        int py = player.getY();
-        return map.isBomb(px, py);
-    }
-
+    public boolean playerAtExit() { return map.isExit(player.getX(), player.getY()); }
+    public boolean playerSteppedOnBomb() { return map.isBomb(player.getX(), player.getY()); }
     public boolean playerHitsMonster() {
-        for (Monster m : monsters) {
-            if (m.getX() == player.getX() && m.getY() == player.getY()) return true;
-        }
+        for (Monster m : monsters) if (m.getX() == player.getX() && m.getY() == player.getY()) return true;
         return false;
     }
-
-    public boolean allCoinsCollected() {
-        return coinsCollected == totalCoins;
-    }
+    public boolean allCoinsCollected() { return coinsCollected == totalCoins; }
 }
