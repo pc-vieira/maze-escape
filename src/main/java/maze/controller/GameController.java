@@ -3,23 +3,27 @@ package maze.controller;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
+import maze.manager.PlayerManager;
 import maze.manager.MonsterManager;
+import maze.manager.TimeManager;
 import maze.model.GameMap;
-import maze.model.GameState;
 import maze.model.Player;
 import maze.model.Monster;
+import maze.model.GameState;
 import maze.view.GameView;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 public class GameController {
     private final GameView view;
     private final GameState state;
+    private final PlayerManager playerManager;
     private final MonsterManager monsterManager;
-    private boolean running;
+    private final TimeManager timeManager;
     private final Screen screen;
-    private long lastMonsterMove = 0;
+    private boolean running;
 
     private boolean returnToMenu = false;
     public boolean shouldReturnToMenu() { return returnToMenu; }
@@ -27,39 +31,57 @@ public class GameController {
     public GameController(GameView view, GameMap map, int level) throws IOException {
         this.view = view;
         Player player = new Player();
-        this.monsterManager = new MonsterManager(map, player, level);
-        this.state = new GameState(map, player, monsterManager.getMonsters(), 60_000);
+        List<Monster> monsters = new ArrayList<>();
+        this.state = new GameState(map, player, monsters, 60_000);
         this.screen = view.getScreen();
         this.screen.setCursorPosition(null);
         this.running = true;
+
+        this.playerManager = new PlayerManager(state);
+        this.monsterManager = new MonsterManager(map, player, level);
+        this.timeManager = new TimeManager(60_000);
+
+        state.getMonsters().addAll(monsterManager.getMonsters());
     }
 
     public void start() {
         while (running) {
-            if (state.isPaused()) {
+            if (timeManager.isPaused()) {
                 try { Thread.sleep(50); continue; } catch (InterruptedException ignored) {}
             }
 
             try {
                 view.render(state);
 
-                if (state.getRemainingTime() <= 0) { endGame("TIME'S UP! YOU LOST!"); continue; }
+                if (timeManager.timeUp()) {
+                    endGame("TIME'S UP! YOU LOST!");
+                    continue;
+                }
 
                 KeyStroke key = screen.pollInput();
                 if (key != null) handleInput(key);
 
-                if (state.playerHitsMonster()) { endGame("YOU DIED"); continue; }
+                if (playerManager.playerHitsMonster()) {
+                    endGame("YOU DIED");
+                    continue;
+                }
 
                 long now = System.currentTimeMillis();
-                if (now - lastMonsterMove >= 250) {
-                    lastMonsterMove = now;
+                if (now - monsterManager.getLastMoveTime() >= 250) {
+                    monsterManager.setLastMoveTime(now);
                     monsterManager.moveMonstersRandomly(state.getMap());
-                    if (state.playerHitsMonster()) { endGame("YOU DIED"); continue; }
+
+                    if (playerManager.playerHitsMonster()) {
+                        endGame("YOU DIED");
+                        continue;
+                    }
                 }
 
                 Thread.sleep(50);
             } catch (IOException | InterruptedException e) {
                 running = false;
+            } catch (RuntimeException e) {
+                handlePlayerEvent(e.getMessage());
             }
         }
     }
@@ -86,46 +108,45 @@ public class GameController {
     }
 
     private void togglePause() {
-        if (!state.isPaused()) {
-            state.pause();
+        if (!timeManager.isPaused()) {
+            timeManager.pause();
             long pauseStart = System.currentTimeMillis();
             int choice;
-            try { choice = view.showPauseMenu(state.getCoinsCollected(), state.getTotalCoins(), state.getRemainingTime()); }
-            catch (IOException e) { endGame("ERROR"); return; }
+            try {
+                choice = view.showPauseMenu(state.getCoinsCollected(), state.getTotalCoins(), timeManager.getRemainingTime());
+            } catch (IOException e) {
+                endGame("ERROR");
+                return;
+            }
 
             if (choice == 1) endGame("GAME OVER");
-            else state.addPausedTime(System.currentTimeMillis() - pauseStart);
-            state.resume();
-        } else state.resume();
+            else timeManager.addPausedTime(System.currentTimeMillis() - pauseStart);
+            timeManager.resume();
+        } else {
+            timeManager.resume();
+        }
     }
 
     private void movePlayer(int dx, int dy) {
-        int nx = state.getPlayer().getX() + dx;
-        int ny = state.getPlayer().getY() + dy;
-
-        char[][] grid = state.getMap().getMap();
-        if (ny < 0 || ny >= grid.length || nx < 0 || nx >= grid[0].length) return;
-        if (state.getMap().isWall(nx, ny)) return;
-
-        state.getPlayer().move(dx, dy);
-
-        if (state.getMap().isCoin(state.getPlayer().getX(), state.getPlayer().getY())) {
-            state.getMap().removeCoin(state.getPlayer().getX(), state.getPlayer().getY());
-            state.collectCoin();
+        try {
+            playerManager.movePlayer(dx, dy);
+        } catch (RuntimeException e) {
+            handlePlayerEvent(e.getMessage());
         }
+    }
 
-        if (state.playerSteppedOnBomb()) endGame("YOU STEPPED ON A BOMB!");
-        if (state.playerAtExit()) {
-            if (state.getRemainingTime() <= 0) endGame("TIME'S UP! YOU LOST!");
-            else if (state.allCoinsCollected()) endGame("YOU WON! YOU ESCAPED!");
-            else endGame("YOU ESCAPED WITHOUT ALL COINS!");
+    private void handlePlayerEvent(String event) {
+        switch (event) {
+            case "BOMB" -> endGame("YOU STEPPED ON A BOMB!");
+            case "ESCAPED" -> endGame("YOU WON! YOU ESCAPED!");
+            case "ESCAPE_WITHOUT_ALL_COINS" -> endGame("YOU ESCAPED WITHOUT ALL COINS!");
         }
     }
 
     private void endGame(String msg) {
         running = false;
         try {
-            int choice = view.showEndMenu(msg, state.getElapsedTime(), state.getCoinsCollected(), state.getTotalCoins());
+            int choice = view.showEndMenu(msg, timeManager.getElapsedTime(), state.getCoinsCollected(), state.getTotalCoins());
             if (choice == 0) returnToMenu = true;
         } catch (Exception ignored) {}
     }

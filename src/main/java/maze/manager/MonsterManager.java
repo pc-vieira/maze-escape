@@ -49,4 +49,15 @@ public class MonsterManager {
     public List<Monster> getMonsters() {
         return monsters;
     }
+
+    private long lastMoveTime = 0;
+
+    public long getLastMoveTime() {
+        return lastMoveTime;
+    }
+
+    public void setLastMoveTime(long time) {
+        lastMoveTime = time;
+    }
+
 }
