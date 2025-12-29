@@ -30,6 +30,7 @@ public class GameView {
     public Terminal getTerminal() { return terminal; }
     public Screen getScreen() { return screen; }
 
+    // render agora recebe explicitamente o tempo restante
     public void render(GameState state, long remainingMs) throws IOException {
         screen.clear();
         char[][] map = state.getMap().getMap();
@@ -61,10 +62,13 @@ public class GameView {
 
         screen.setCharacter(offsetX + playerX, offsetY + playerY, TextCharacter.fromCharacter('@', TextColor.ANSI.BLUE, TextColor.ANSI.BLACK)[0]);
 
+        renderHUD(coins, totalCoins, remainingMs);
+        screen.refresh();
+    }
+
+    private void renderHUD(int coins, int totalCoins, long remainingMs) {
         screen.newTextGraphics().putString(2, 1, "Time: " + (remainingMs / 1000) + "s");
         screen.newTextGraphics().setForegroundColor(new TextColor.RGB(255, 215, 0)).putString(2, 2, "Coins: " + coins + " / " + totalCoins);
-
-        screen.refresh();
     }
 
     public void showMessage(String msg) throws IOException {
@@ -105,6 +109,7 @@ public class GameView {
         screen.newTextGraphics().putString(cx - message.length()/2, 12, message);
         screen.newTextGraphics().putString(cx - ("Total time: " + (totalTimeMs/1000) + "s").length()/2, 14, "Total time: " + (totalTimeMs/1000) + "s");
         screen.newTextGraphics().putString(cx - ("Coins: " + coins + " / " + totalCoins).length()/2, 16, "Coins: " + coins + " / " + totalCoins);
+
         String opt1 = "[R] Return to Main Menu";
         String opt2 = "[Q] Quit Game";
         screen.newTextGraphics().putString(cx - opt1.length()/2, 20, opt1);
