@@ -30,7 +30,7 @@ public class GameView {
     public Terminal getTerminal() { return terminal; }
     public Screen getScreen() { return screen; }
 
-    public void render(GameState state) throws IOException {
+    public void render(GameState state, long remainingMs) throws IOException {
         screen.clear();
         char[][] map = state.getMap().getMap();
         int playerX = state.getPlayer().getX();
@@ -38,7 +38,6 @@ public class GameView {
         List<Monster> monsters = state.getMonsters();
         int coins = state.getCoinsCollected();
         int totalCoins = state.getTotalCoins();
-        long remainingMs = state.getRemainingTime();
 
         int offsetX = Math.max(0, (screen.getTerminalSize().getColumns() - map[0].length) / 2);
         int offsetY = Math.max(0, (screen.getTerminalSize().getRows() - map.length) / 2);

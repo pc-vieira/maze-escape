@@ -8,11 +8,13 @@ public class PlayerManager {
     private final Player player;
     private final GameMap map;
     private final GameState state;
+    private final MonsterManager monsterManager;
 
-    public PlayerManager(GameState state) {
+    public PlayerManager(GameState state, MonsterManager monsterManager) {
         this.state = state;
         this.player = state.getPlayer();
         this.map = state.getMap();
+        this.monsterManager = monsterManager;
     }
 
     public void movePlayer(int dx, int dy) {
@@ -38,15 +40,19 @@ public class PlayerManager {
         }
 
         if (map.isExit(px, py)) {
-            if (!state.allCoinsCollected()) {
+            if (state.getCoinsCollected() < state.getTotalCoins()) {
                 throw new RuntimeException("ESCAPE_WITHOUT_ALL_COINS");
             } else {
                 throw new RuntimeException("ESCAPED");
             }
         }
+
+        if (monsterManager.playerHitsMonster(player)) {
+            throw new RuntimeException("HIT_MONSTER");
+        }
     }
 
     public boolean playerHitsMonster() {
-        return state.playerHitsMonster();
+        return monsterManager.playerHitsMonster(player);
     }
 }

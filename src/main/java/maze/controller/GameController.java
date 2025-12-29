@@ -30,15 +30,19 @@ public class GameController {
 
     public GameController(GameView view, GameMap map, int level) throws IOException {
         this.view = view;
+
         Player player = new Player();
+
         List<Monster> monsters = new ArrayList<>();
-        this.state = new GameState(map, player, monsters, 60_000);
+
+        this.state = new GameState(map, player, monsters);
+
         this.screen = view.getScreen();
         this.screen.setCursorPosition(null);
         this.running = true;
 
-        this.playerManager = new PlayerManager(state);
         this.monsterManager = new MonsterManager(map, player, level);
+        this.playerManager = new PlayerManager(state, monsterManager);
         this.timeManager = new TimeManager(60_000);
 
         state.getMonsters().addAll(monsterManager.getMonsters());
@@ -51,7 +55,7 @@ public class GameController {
             }
 
             try {
-                view.render(state);
+                view.render(state, timeManager.getRemainingTime());
 
                 if (timeManager.timeUp()) {
                     endGame("TIME'S UP! YOU LOST!");
