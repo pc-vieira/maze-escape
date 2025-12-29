@@ -36,7 +36,7 @@ public class GameView {
         int playerX = state.getPlayer().getX();
         int playerY = state.getPlayer().getY();
         List<Monster> monsters = state.getMonsters();
-        int coins = state.getCoins();
+        int coins = state.getCoinsCollected();
         int totalCoins = state.getTotalCoins();
         long remainingMs = state.getRemainingTime();
 
