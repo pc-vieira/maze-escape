@@ -5,81 +5,50 @@ import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
 import maze.model.GameMap;
 import maze.model.Player;
-import maze.view.GameView;
 import maze.model.Monster;
+import maze.model.GameState;
+import maze.view.GameView;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.io.IOException;
 
 public class GameController {
     private final GameView view;
-    private final GameMap map;
-    private final Player player;
+    private final GameState state;
     private boolean running;
     private final Screen screen;
-    private int coins = 0;
-    private int totalCoins;
-    private final long timeLimit = 60_000;
-    private long startTime;
-    private final List<Monster> monsters = new ArrayList<>();
     private final Random rng = new Random();
     private long lastMonsterMove = 0;
-    private boolean paused = false;
-    private long pauseStart = 0;
-    private long pausedTimeAccumulated = 0;
 
     private boolean returnToMenu = false;
     public boolean shouldReturnToMenu() { return returnToMenu; }
 
     public GameController(GameView view) throws IOException {
-        this(view, new GameMap(1));
-    }
-
-    public GameController(GameView view, GameMap map) throws IOException {
-        this(view, map, 2);
+        this(view, new GameMap(1), 2);
     }
 
     public GameController(GameView view, GameMap map, int level) throws IOException {
         this.view = view;
-        this.map = map;
-        this.player = new Player();
-        this.running = true;
+        Player player = new Player();
+        List<Monster> monsters = spawnMonsters(map, player, level);
+        this.state = new GameState(map, player, monsters, 60_000);
         this.screen = view.getScreen();
         this.screen.setCursorPosition(null);
-        this.totalCoins = map.countCoins();
-
-        int monsterCount = Math.max(1, Math.min(4, level));
-        spawnMonsters(monsterCount);
+        this.running = true;
     }
 
     public void start() {
-        startTime = System.currentTimeMillis();
-
         while (running) {
-            if (paused) {
-                try {
-                    Thread.sleep(50);
-                    continue;
-                } catch (InterruptedException ignored) {}
+            if (state.isPaused()) {
+                try { Thread.sleep(50); continue; } catch (InterruptedException ignored) {}
             }
 
             try {
-                long elapsed = System.currentTimeMillis() - startTime;
-                long remaining = timeLimit - elapsed - pausedTimeAccumulated;
+                view.render(state);
 
-                view.render(
-                        map.getMap(),
-                        player.getX(),
-                        player.getY(),
-                        monsters,
-                        coins,
-                        totalCoins,
-                        remaining
-                );
-
-                if (remaining <= 0) {
+                if (state.getRemainingTime() <= 0) {
                     endGame("TIME'S UP! YOU LOST!");
                     continue;
                 }
@@ -95,8 +64,7 @@ public class GameController {
                 long now = System.currentTimeMillis();
                 if (now - lastMonsterMove >= 250) {
                     lastMonsterMove = now;
-                    for (Monster m : monsters) m.moveRandom(map);
-
+                    for (Monster m : state.getMonsters()) m.moveRandom(state.getMap());
                     if (playerHitsMonster()) {
                         endGame("YOU DIED");
                         continue;
@@ -132,52 +100,40 @@ public class GameController {
     }
 
     private void togglePause() {
-        if (!paused) {
-            paused = true;
-            pauseStart = System.currentTimeMillis();
-
-            long remaining = timeLimit - (System.currentTimeMillis() - startTime - pausedTimeAccumulated);
-
+        if (!state.isPaused()) {
+            state.pause();
+            long pauseStart = System.currentTimeMillis();
             int choice;
             try {
-                choice = view.showPauseMenu(coins, totalCoins, remaining);
+                choice = view.showPauseMenu(state.getCoins(), state.getTotalCoins(), state.getRemainingTime());
             } catch (IOException e) {
                 endGame("ERROR");
                 return;
             }
 
-            if (choice == 1) {
-                endGame("GAME OVER");
-            } else {
-                paused = false;
-                pausedTimeAccumulated += System.currentTimeMillis() - pauseStart;
-            }
-        } else {
-            paused = false;
-            pausedTimeAccumulated += System.currentTimeMillis() - pauseStart;
-        }
+            if (choice == 1) endGame("GAME OVER");
+            else state.addPausedTime(System.currentTimeMillis() - pauseStart);
+            state.resume();
+        } else state.resume();
     }
 
-    void movePlayer(int dx, int dy) {
-        int nx = player.getX() + dx;
-        int ny = player.getY() + dy;
+    private void movePlayer(int dx, int dy) {
+        int nx = state.getPlayer().getX() + dx;
+        int ny = state.getPlayer().getY() + dy;
 
-        char[][] grid = map.getMap();
-        if (ny < 0 || ny >= grid.length) return;
-        if (nx < 0 || nx >= grid[0].length) return;
+        char[][] grid = state.getMap().getMap();
+        if (ny < 0 || ny >= grid.length || nx < 0 || nx >= grid[0].length) return;
+        if (state.getMap().isWall(nx, ny)) return;
 
-        if (map.isWall(nx, ny)) return;
+        state.getPlayer().move(dx, dy);
 
-        player.move(dx, dy);
+        int px = state.getPlayer().getX();
+        int py = state.getPlayer().getY();
 
-        int px = player.getX();
-        int py = player.getY();
-
-        if (map.isCoin(px, py)) {
-            map.removeCoin(px, py);
-            coins++;
-
-            if (coins == totalCoins) {
+        if (state.getMap().isCoin(px, py)) {
+            state.getMap().removeCoin(px, py);
+            state.collectCoin();
+            if (state.getCoins() == state.getTotalCoins()) {
                 try {
                     view.showMessage("YOU COLLECTED EVERYTHING! GO ESCAPE!");
                     Thread.sleep(2000);
@@ -185,59 +141,46 @@ public class GameController {
             }
         }
 
-        if (map.isBomb(px, py)) {
-            endGame("YOU STEPPED ON A BOMB!");
-        }
-
-        if (map.isExit(px, py)) {
-            long elapsed = System.currentTimeMillis() - startTime - pausedTimeAccumulated;
-
-            if (elapsed >= timeLimit) {
-                endGame("TIME'S UP! YOU LOST!");
-                return;
-            }
-
-            if (coins == totalCoins) endGame("YOU WON! YOU ESCAPED!");
+        if (state.getMap().isBomb(px, py)) endGame("YOU STEPPED ON A BOMB!");
+        if (state.getMap().isExit(px, py)) {
+            if (state.getRemainingTime() <= 0) endGame("TIME'S UP! YOU LOST!");
+            else if (state.getCoins() == state.getTotalCoins()) endGame("YOU WON! YOU ESCAPED!");
             else endGame("YOU ESCAPED WITHOUT ALL COINS!");
         }
     }
 
     private void endGame(String msg) {
         running = false;
-
         try {
-            long totalTime = System.currentTimeMillis() - startTime - pausedTimeAccumulated;
-            int choice = view.showEndMenu(msg, totalTime, coins, totalCoins);
-
+            int choice = view.showEndMenu(msg, state.getElapsedTime(), state.getCoins(), state.getTotalCoins());
             if (choice == 0) returnToMenu = true;
         } catch (Exception ignored) {}
     }
 
-    private void spawnMonsters(int count) {
-        monsters.clear();
+    private boolean playerHitsMonster() {
+        for (Monster m : state.getMonsters()) {
+            if (m.getX() == state.getPlayer().getX() && m.getY() == state.getPlayer().getY()) return true;
+        }
+        return false;
+    }
+
+    private List<Monster> spawnMonsters(GameMap map, Player player, int level) {
+        List<Monster> monsters = new ArrayList<>();
         List<int[]> empties = new ArrayList<>();
         char[][] grid = map.getMap();
-
         for (int y = 0; y < grid.length; y++) {
             for (int x = 0; x < grid[y].length; x++) {
-                if (map.isEmptyFloor(x, y) && !(x == player.getX() && y == player.getY())) {
-                    empties.add(new int[]{x, y});
-                }
+                if (map.isEmptyFloor(x, y) && !(x == player.getX() && y == player.getY())) empties.add(new int[]{x, y});
             }
         }
-        if (empties.isEmpty()) return;
+        if (empties.isEmpty()) return monsters;
 
+        int count = Math.max(1, Math.min(4, level));
         for (int i = 0; i < count && !empties.isEmpty(); i++) {
             int idx = rng.nextInt(empties.size());
             int[] pos = empties.remove(idx);
             monsters.add(new Monster(pos[0], pos[1]));
         }
-    }
-
-    private boolean playerHitsMonster() {
-        for (Monster m : monsters) {
-            if (m.getX() == player.getX() && m.getY() == player.getY()) return true;
-        }
-        return false;
+        return monsters;
     }
 }
