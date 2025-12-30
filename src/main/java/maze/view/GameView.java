@@ -30,7 +30,6 @@ public class GameView {
     public Terminal getTerminal() { return terminal; }
     public Screen getScreen() { return screen; }
 
-    // render agora recebe explicitamente o tempo restante
     public void render(GameState state, long remainingMs) throws IOException {
         screen.clear();
         char[][] map = state.getMap().getMap();

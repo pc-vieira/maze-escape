@@ -114,22 +114,30 @@ public class GameController {
     private void togglePause() {
         if (!timeManager.isPaused()) {
             timeManager.pause();
-            long pauseStart = System.currentTimeMillis();
+
             int choice;
             try {
-                choice = view.showPauseMenu(state.getCoinsCollected(), state.getTotalCoins(), timeManager.getRemainingTime());
+                choice = view.showPauseMenu(
+                        state.getCoinsCollected(),
+                        state.getTotalCoins(),
+                        timeManager.getRemainingTime()
+                );
             } catch (IOException e) {
                 endGame("ERROR");
                 return;
             }
 
-            if (choice == 1) endGame("GAME OVER");
-            else timeManager.addPausedTime(System.currentTimeMillis() - pauseStart);
+            if (choice == 1) {
+                endGame("GAME OVER");
+                return;
+            }
+
             timeManager.resume();
         } else {
             timeManager.resume();
         }
     }
+
 
     private void movePlayer(int dx, int dy) {
         try {
