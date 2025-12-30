@@ -27,7 +27,6 @@ public class GameMapTest {
 
         int coinX = -1, coinY = -1;
 
-        // encontrar uma moeda qualquer
         outer:
         for (int y = 0; y < grid.length; y++) {
             for (int x = 0; x < grid[y].length; x++) {
