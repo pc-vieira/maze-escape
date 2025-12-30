@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'application'
+    id 'info.solidsoft.pitest' version '1.15.0'
 }
 
 group = 'com.up202407613.projetoGrupo'
@@ -26,4 +27,12 @@ application {
 
 test {
     useJUnitPlatform()
+}
+
+pitest {
+    junit5PluginVersion = '1.2.0'
+    targetClasses = ['maze.*']
+    targetTests = ['maze.*']
+    threads = 4
+    outputFormats = ['HTML']
 }
